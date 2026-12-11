@@ -18,6 +18,8 @@ public sealed class Player(Room startingRoom)
         inventory.Add(item);
     }
 
+    internal void Consume(Item item) => inventory.Remove(item);
+
     public void Drop(Item item)
     {
         inventory.Remove(item);

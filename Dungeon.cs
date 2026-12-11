@@ -15,6 +15,8 @@ public static class Dungeon
         Link(guardroom, Direction.East, junction);
         junction.Add(new Lever("Lever", () => Link(junction, Direction.North, vault)));
         var ironDoor = new Door("Iron Door", "iron");
+        workshop.Add(new Potion());
+        workshop.Add(new Weapon());
         workshop.Add(new Key("Iron Key", "iron"));
         Link(workshop, Direction.North, guardroom, ironDoor);
         entrance.Add(new Collectible("Coin"));
