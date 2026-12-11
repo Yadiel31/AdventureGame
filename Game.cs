@@ -12,20 +12,7 @@ public sealed class Game(Room entrance)
     {
         if (IsOver)
             return "The game has ended.";
-        string[] parts = input.Trim().Split((char[]?)null, 2, StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length == 0)
-            return "Enter a command.";
-        string target = parts.Length == 2 ? parts[1].Trim() : "";
-        ActionPlan plan = parts[0].ToUpperInvariant() switch
-        {
-            "LOOK" when target.Length == 0 => ActionPlan.Ready(Describe),
-            "GO" => PlanGo(target),
-            "TAKE" => PlanTake(target),
-            "DROP" => PlanDrop(target),
-            "INVENTORY" when target.Length == 0 => ActionPlan.Ready(ShowInventory),
-            "QUIT" when target.Length == 0 => ActionPlan.Ready(Quit, safeInDark: true),
-            _ => new("Invalid command.")
-        };
+        ActionPlan plan = Commands.Plan(this, input);
         if (plan.Apply is null)
             return plan.Feedback;
         if (InDarkness && !plan.SafeInDark)
