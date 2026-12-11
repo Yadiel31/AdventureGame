@@ -34,3 +34,25 @@ public abstract class OpenableFixture(string name, string? lockId) : Fixture(nam
 
 public sealed class Door(string name, string? lockId = null) : OpenableFixture(name, lockId);
 public sealed record Exit(Room Destination, Door? Door);
+
+internal interface IInteractable
+{
+    ActionPlan PlanInteraction();
+}
+
+public sealed class Lever(string name, Action enablePassage) : Fixture(name), IInteractable
+{
+    public bool IsPulled { get; private set; }
+
+    ActionPlan IInteractable.PlanInteraction()
+    {
+        if (IsPulled)
+            return new("The lever has already been pulled.");
+        return ActionPlan.Ready(() =>
+        {
+            enablePassage();
+            IsPulled = true;
+            return "You pull the lever. A passage opens to the north.";
+        });
+    }
+}

@@ -84,6 +84,12 @@ public sealed class Game(Room entrance)
         return fixture is IOpenable openable ? openable.PlanOpen(this) : new("You cannot open that here.");
     }
 
+    internal ActionPlan PlanInteraction(string target)
+    {
+        Fixture? fixture = Room.Fixtures.FirstOrDefault(f => Matches(f.Name, target));
+        return fixture is IInteractable interactable ? interactable.PlanInteraction() : new("You cannot interact with that here.");
+    }
+
     internal string ShowInventory() => $"Inventory: {Names(Player.Inventory)}";
     internal string Quit()
     {
