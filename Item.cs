@@ -1,6 +1,20 @@
 namespace AdventureGame;
 
-public class Item(string name)
+public abstract class Item(string name)
 {
     public string Name { get; } = name;
+    internal virtual ActionPlan PlanUse(Game game) => new($"{Name} cannot be used this way.");
+}
+
+public sealed class Collectible(string name) : Item(name);
+
+public sealed class Lamp(string name = "Lamp") : Item(name)
+{
+    public bool IsOn { get; private set; }
+
+    internal override ActionPlan PlanUse(Game game) => ActionPlan.Ready(() =>
+    {
+        IsOn = !IsOn;
+        return IsOn ? "The lamp is on." : "The lamp is off.";
+    }, safeInDark: !IsOn);
 }

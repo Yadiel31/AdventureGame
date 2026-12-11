@@ -6,7 +6,7 @@ public sealed class Game(Room entrance)
     public bool IsOver { get; private set; }
     private Room Room => Player.CurrentRoom;
     private readonly Grue grue = new();
-    private bool InDarkness => Room.IsDark;
+    private bool InDarkness => Room.IsDark && !Player.Inventory.OfType<Lamp>().Any(l => l.IsOn);
 
     public string Execute(string input)
     {
@@ -66,6 +66,12 @@ public sealed class Game(Room entrance)
             Player.Drop(item);
             return $"Dropped: {item.Name}.";
         });
+    }
+
+    internal ActionPlan PlanUse(string target)
+    {
+        Item? item = Player.Inventory.FirstOrDefault(i => Matches(i.Name, target));
+        return item is null ? new("You are not carrying that item.") : item.PlanUse(this);
     }
 
     internal string ShowInventory() => $"Inventory: {Names(Player.Inventory)}";
