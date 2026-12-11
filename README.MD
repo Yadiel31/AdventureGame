@@ -31,5 +31,4 @@ Unknown verbs and malformed commands leave the game unchanged; a well-formed
 unsafe attempt in darkness meets the Grue before checking whether it could
 succeed. MAP marks visited rooms and leaves unknown destinations unnamed.
 
-See [the recording checklist](docs/demo.md) for a repeatable walk-through and
-[the traceability matrix](RTM.MD) for where the rules are implemented and tested.
+See [the traceability matrix](RTM.MD) for where the rules are implemented and tested.

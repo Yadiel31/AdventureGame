@@ -1,8 +1,7 @@
 # Adventure Game Requirement Traceability Matrix
 
 Reviewed against **Game Design Document v1.7.0**. Automated evidence is in
-AdventureGame.Tests/GameTests.cs; the six baseline demonstration groups are
-mapped to repeatable paths in docs/demo.md.
+AdventureGame.Tests/GameTests.cs.
 
 | Requirement | Status | Implementation | Evidence |
 |---|---|---|---|
@@ -39,6 +38,6 @@ mapped to repeatable paths in docs/demo.md.
 | AGB-NFR-001 | Implemented | Program.Main | Console demo |
 | AGB-NFR-002 | Implemented | Commands / Game | Command and error assertions |
 | AGB-NFR-003 | Implemented | Commands / ActionPlan | Invalid movement and unavailable-command tests |
-| AGB-NFR-004 | Implemented | Dungeon / docs/demo.md | Repeatable victory and quit paths |
+| AGB-NFR-004 | Implemented | Dungeon / GameTests.cs | LessonTenRouteWinsWithChestKeyInInnerHall and MalformedCommandsAndQuitAreSafeInDarkness |
 | AGB-NFR-005 | Implemented | AdventureGame.slnx / README.MD | Restore, build, test, run |
 | AGB-NFR-006 | Implemented | Grue.Encounter / ICommand.InterruptedAttempt | WellFormedUnsafeAttemptMeetsGrueBeforeWorldLookup; console rehearsal |
