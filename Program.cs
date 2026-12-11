@@ -4,8 +4,9 @@ public static class Program
 {
     public static void Main()
     {
-        var game = new Game(Dungeon.Create());
+        var game = Dungeon.CreateGame();
         Console.WriteLine("Adventure Game");
+        Console.WriteLine("Commands: GO, LOOK, TAKE, DROP, INVENTORY, USE, OPEN, INTERACT, MAP, QUIT.");
         Console.WriteLine(game.Describe());
         while (!game.IsOver)
         {

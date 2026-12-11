@@ -3,7 +3,7 @@ namespace AdventureGame;
 public abstract class Item(string name)
 {
     public string Name { get; } = name;
-    internal virtual ActionPlan PlanUse(Game game) => new($"{Name} cannot be used this way.");
+    internal virtual ActionPlan PlanUse(Game game, string? target) => new($"{Name} cannot be used this way.");
 }
 
 public sealed class Collectible(string name) : Item(name);
@@ -12,22 +12,28 @@ public sealed class Lamp(string name = "Lamp") : Item(name)
 {
     public bool IsOn { get; private set; }
 
-    internal override ActionPlan PlanUse(Game game) => ActionPlan.Ready(() =>
+    internal override ActionPlan PlanUse(Game game, string? target)
     {
-        IsOn = !IsOn;
-        return IsOn ? "The lamp is on." : "The lamp is off.";
-    }, safeInDark: !IsOn);
+        if (target is not null)
+            return new("Use LAMP without a target.");
+        return ActionPlan.Ready(() =>
+        {
+            IsOn = !IsOn;
+            if (IsOn)
+                return "The lamp is on.";
+            return game.InDarkness ? "The lamp is off. The room falls dark." : "The lamp is off.";
+        });
+    }
 }
 
-public sealed class Key(string name, string lockId) : Item(name)
-{
-    public string LockId { get; } = lockId;
-}
+public sealed class Key(string name) : Item(name);
 
 public sealed class Potion() : Item("Potion")
 {
-    internal override ActionPlan PlanUse(Game game)
+    internal override ActionPlan PlanUse(Game game, string? target)
     {
+        if (target is not null)
+            return new("Use POTION without a target.");
         if (!game.Player.IsWounded)
             return new("You are healthy. You do not need the potion.");
         return ActionPlan.Ready(() =>
@@ -41,14 +47,14 @@ public sealed class Potion() : Item("Potion")
 
 public sealed class Weapon() : Item("Weapon")
 {
-    internal override ActionPlan PlanUse(Game game)
+    internal override ActionPlan PlanUse(Game game, string? target)
     {
-        Goblin? goblin = game.Player.CurrentRoom.Creatures.OfType<Goblin>().FirstOrDefault(g => g.IsActive);
+        Goblin? goblin = game.Player.CurrentRoom.Creatures.OfType<Goblin>().FirstOrDefault(g => target is null || Game.Matches(g.Name, target));
         if (goblin is null)
             return new("There is no active Goblin here.");
         return ActionPlan.Ready(() =>
         {
-            goblin.Defeat();
+            game.Player.CurrentRoom.Remove(goblin);
             return "You defeat the Goblin. Its exit is clear.";
         });
     }

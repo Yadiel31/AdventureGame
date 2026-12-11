@@ -11,7 +11,7 @@ public class Room
 
     public IReadOnlyList<Item> Items => items.AsReadOnly();
     public void Add(Item item) => items.Add(item);
-    public void Remove(Item item) => items.Remove(item);
+    public bool Remove(Item item) => items.Remove(item);
 
     public Room(string name, string description, bool isDark = false)
     {
@@ -24,6 +24,7 @@ public class Room
     private readonly List<Creature> creatures = new();
     public IReadOnlyList<Creature> Creatures => creatures.AsReadOnly();
     public void Add(Creature creature) => creatures.Add(creature);
+    internal void Remove(Creature creature) => creatures.Remove(creature);
 
     private readonly List<Fixture> fixtures = new();
     public IReadOnlyList<Fixture> Fixtures => fixtures.AsReadOnly();

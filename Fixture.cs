@@ -10,16 +10,16 @@ internal interface IOpenable
     ActionPlan PlanOpen(Game game);
 }
 
-public abstract class OpenableFixture(string name, string? lockId) : Fixture(name), IOpenable
+public abstract class OpenableFixture(string name, Key? requiredKey) : Fixture(name), IOpenable
 {
-    public bool IsLocked { get; private set; } = lockId is not null;
+    public bool IsLocked { get; private set; } = requiredKey is not null;
     public bool IsOpen { get; private set; }
 
     ActionPlan IOpenable.PlanOpen(Game game)
     {
         if (IsOpen)
             return new($"{Name} is already open.");
-        if (IsLocked && !game.Player.Inventory.OfType<Key>().Any(key => key.LockId == lockId))
+        if (IsLocked && (requiredKey is null || !game.Player.Carries(requiredKey)))
             return new($"{Name} is locked. You need the matching key.");
         return ActionPlan.Ready(() =>
         {
@@ -32,17 +32,19 @@ public abstract class OpenableFixture(string name, string? lockId) : Fixture(nam
     protected virtual string OnOpened(Game game) => $"{Name} is open.";
 }
 
-public sealed class Door(string name, string? lockId = null) : OpenableFixture(name, lockId);
+public sealed class Door(string name, Key? requiredKey = null) : OpenableFixture(name, requiredKey);
 public sealed record Exit(Room Destination, Door? Door);
 
 internal interface IInteractable
 {
+    string Status { get; }
     ActionPlan PlanInteraction();
 }
 
 public sealed class Lever(string name, Action enablePassage) : Fixture(name), IInteractable
 {
     public bool IsPulled { get; private set; }
+    public string Status => IsPulled ? "activated" : "inactive";
 
     ActionPlan IInteractable.PlanInteraction()
     {
@@ -57,11 +59,18 @@ public sealed class Lever(string name, Action enablePassage) : Fixture(name), II
     }
 }
 
-public sealed class TreasureChest(string lockId) : OpenableFixture("Chest", lockId)
+public sealed class TreasureChest(Key requiredKey, Treasure treasure)
+    : OpenableFixture("Treasure Chest", requiredKey)
 {
+    public Treasure? ContainedTreasure { get; private set; } = treasure;
+
     protected override string OnOpened(Game game)
     {
-        game.Player.CurrentRoom.Add(new Treasure());
-        return "The chest is open. You can now TAKE TREASURE.";
+        if (ContainedTreasure is Treasure released)
+        {
+            game.Player.CurrentRoom.Add(released);
+            ContainedTreasure = null;
+        }
+        return "The Treasure Chest is open. You can now TAKE TREASURE.";
     }
 }

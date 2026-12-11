@@ -4,58 +4,62 @@ namespace AdventureGame.Tests;
 
 public class GameTests
 {
-    private static Game NewGame() => new(Dungeon.Create());
-    private static void EnterDark(Game g) => Play(g, "GO EAST", "GO NORTH");
     private static void Play(Game g, params string[] commands)
     {
         foreach (string command in commands)
             g.Execute(command);
     }
 
-    private static Game AtGoblin(bool collectEquipment = true)
+    private static Game InDarkArchive()
     {
-        Game g = NewGame();
-        Play(g, "GO EAST", "GO EAST");
-        if (collectEquipment)
-            Play(g, "TAKE POTION", "TAKE WEAPON");
-        Play(g, "TAKE IRON KEY", "OPEN IRON DOOR", "GO NORTH");
-        Assert.Equal("Guardroom", g.Player.CurrentRoom.Name);
+        var g = Dungeon.CreateGame();
+        Play(g, "GO EAST", "GO NORTH");
+        return g;
+    }
+
+    private static Game InStorage()
+    {
+        var g = Dungeon.CreateGame();
+        Play(g, "GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH", "TAKE IRON KEY",
+            "GO SOUTH", "OPEN IRON DOOR", "GO EAST");
+        Assert.Equal("Storage", g.Player.CurrentRoom.Name);
+        return g;
+    }
+
+    private static Game InWorkshop()
+    {
+        var g = InStorage();
+        Play(g, "TAKE WEAPON", "INTERACT LEVER", "GO NORTH");
+        Assert.Equal("Workshop", g.Player.CurrentRoom.Name);
         return g;
     }
 
     [Fact]
-    public void MovementIsCaseInsensitiveAndRejectsInvalidDirections()
+    public void MovementAndItemTransfersAreCaseInsensitive()
     {
-        Game g = NewGame();
-        Assert.Equal("Entrance", g.Player.CurrentRoom.Name);
-        Assert.Contains("Choose NORTH", g.Execute("GO 1"));
+        var g = Dungeon.CreateGame();
+        Assert.Contains("Choose NORTH", g.Execute("GO UP"));
         Assert.Contains("no exit", g.Execute("go   west"));
         Assert.Contains("Gallery", g.Execute("  gO  eAsT "));
-        Assert.Contains("Entrance", g.Execute("GO WEST"));
-    }
-
-    [Fact]
-    public void InventoryTransfersOneItemAtATime()
-    {
-        Game g = NewGame();
-        Assert.Contains("Coin", g.Execute("TAKE coin"));
-        Assert.DoesNotContain(g.Player.CurrentRoom.Items, i => i.Name == "Coin");
-        Assert.Contains("Coin", g.Execute("INVENTORY"));
-        Assert.Contains("not here", g.Execute("TAKE COIN"));
-        Assert.Contains("Dropped", g.Execute("drop coin"));
+        Item coin = g.Player.CurrentRoom.Items.Single(i => i.Name == "Old Coin");
+        Assert.Contains("Taken", g.Execute("take old coin"));
+        Assert.True(g.Player.Carries(coin));
+        Assert.Contains("Old Coin", g.Execute("INVENTORY"));
+        Assert.Contains("not here", g.Execute("TAKE OLD COIN"));
+        Assert.Contains("Dropped", g.Execute("drop old coin"));
         Assert.Empty(g.Player.Inventory);
-        Assert.Contains(g.Player.CurrentRoom.Items, i => i.Name == "Coin");
+        Assert.Same(coin, g.Player.CurrentRoom.Items.Single(i => i.Name == "Old Coin"));
     }
 
     [Fact]
-    public void DarkRoomConcealsContentsAndAllowsReturning()
+    public void DarkRoomConcealsContentsAndAllowsRetreat()
     {
-        Game g = NewGame();
+        var g = Dungeon.CreateGame();
         g.Execute("GO EAST");
         string output = g.Execute("GO NORTH");
         Assert.Contains("too dark", output);
         Assert.DoesNotContain("Archive", output);
-        Assert.DoesNotContain("chronicles", output);
+        Assert.DoesNotContain("Brass Token", output);
         Assert.Contains("Gallery", g.Execute("GO SOUTH"));
         Assert.False(g.IsOver);
     }
@@ -64,136 +68,181 @@ public class GameTests
     [InlineData("LOOK")]
     [InlineData("INVENTORY")]
     [InlineData("MAP")]
-    public void AcceptedCommandsInDarknessTriggerGrue(string command)
+    [InlineData("GO WEST")]
+    [InlineData("GO UP")]
+    [InlineData("TAKE EXCALIBUR")]
+    [InlineData("DROP MICROPHONE")]
+    [InlineData("USE OLD COIN")]
+    [InlineData("OPEN NO CHEST HERE")]
+    [InlineData("INTERACT LEVER")]
+    public void WellFormedUnsafeAttemptMeetsGrueBeforeWorldLookup(string command)
     {
-        Game g = NewGame();
-        EnterDark(g);
-        Assert.Contains("Grue", g.Execute(command));
+        var g = InDarkArchive();
+        Room room = g.Player.CurrentRoom;
+        Assert.Contains("A Grue devours you", g.Execute(command));
+        Assert.Same(room, g.Player.CurrentRoom);
+        Assert.Equal(Direction.South, g.Player.ReturnDirection);
+        Assert.Empty(g.Player.Inventory);
+        Assert.Contains(room.Items, i => i.Name == "Brass Token");
+        Assert.Equal(PlayerHealth.Defeated, g.Player.Health);
         Assert.True(g.IsOver);
-        Assert.False(g.Won);
     }
 
     [Fact]
-    public void UnavailableCommandsInDarknessDoNotRunOrTriggerGrue()
+    public void MalformedCommandsAndQuitAreSafeInDarkness()
     {
-        Game g = NewGame();
-        EnterDark(g);
-        Play(g, "", "GO 7", "GO EAST", "TAKE MISSING", "DROP LAMP", "USE LAMP",
-            "OPEN MISSING", "INTERACT MISSING", "LOOK INVALID", "BANANA");
+        var g = InDarkArchive();
+        foreach (string command in new[] { "", "GO", "GO EAST WEST", "TAKE", "USE", "USE WEAPON ON", "OPEN", "INTERACT", "LOOK EXTRA", "BANANA", "QUIT EXTRA" })
+            Assert.DoesNotContain("Grue", g.Execute(command));
         Assert.False(g.IsOver);
         Assert.Contains("quit", g.Execute("QUIT"));
-        Assert.False(g.Won);
+        Assert.False(g.Player.IsDefeated);
     }
 
     [Fact]
-    public void CanRelightCarriedLampButCannotGetDroppedLampInDarkness()
+    public void LampCanBeRelitAndStillIlluminatesWhenDropped()
     {
-        Game g = NewGame();
-        Play(g, "TAKE LAMP", "USE LAMP");
-        EnterDark(g);
+        var g = Dungeon.CreateGame();
+        Play(g, "GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH");
         Assert.Contains("Archive", g.Execute("LOOK"));
-        Assert.Contains("off", g.Execute("USE LAMP"));
-        Assert.False(g.IsOver);
+        Assert.Contains("falls dark", g.Execute("USE LAMP"));
         Assert.Contains("on", g.Execute("USE LAMP"));
         Assert.Contains("Dropped", g.Execute("DROP LAMP"));
-        Assert.False(g.IsOver);
+        Assert.Contains("Brass Token", g.Execute("LOOK"));
         Assert.Contains("not carrying", g.Execute("USE LAMP"));
+        Assert.Contains("Taken", g.Execute("TAKE LAMP"));
+        Assert.True(Assert.IsType<Lamp>(Assert.Single(g.Player.Inventory)).IsOn);
+        Assert.True(g.Player.CurrentRoom.IsDark);
+    }
+
+    [Fact]
+    public void MalformedOrUnsupportedTargetDoesNotRelightLamp()
+    {
+        var g = Dungeon.CreateGame();
+        Play(g, "GO EAST", "TAKE LAMP", "GO NORTH");
+        Assert.Contains("Usage", g.Execute("USE LAMP ON"));
         Assert.False(g.IsOver);
-        Assert.Contains("Grue", g.Execute("TAKE LAMP"));
-        Assert.Empty(g.Player.Inventory);
-        Assert.Contains(g.Player.CurrentRoom.Items, item => item is Lamp);
+        Assert.Contains("Grue", g.Execute("USE LAMP ON GOBLIN"));
     }
 
     [Fact]
     public void DoorSharedByBothExitsRemainsOpenAndDoesNotConsumeKey()
     {
-        Game g = NewGame();
-        Play(g, "GO EAST", "GO EAST");
-        Assert.Contains("closed", g.Execute("GO NORTH"));
+        var g = Dungeon.CreateGame();
+        Play(g, "GO EAST");
+        Assert.Contains("closed", g.Execute("GO EAST"));
         Assert.Contains("locked", g.Execute("OPEN IRON DOOR"));
-        Play(g, "TAKE IRON KEY");
+        var door = g.Player.CurrentRoom.Exits[Direction.East].Door;
+        Play(g, "TAKE LAMP", "USE LAMP", "GO NORTH", "TAKE IRON KEY", "GO SOUTH");
         Assert.Contains("is open", g.Execute("open iron door"));
         Assert.Contains("already open", g.Execute("OPEN IRON DOOR"));
-        Play(g, "GO NORTH", "GO SOUTH");
-        Assert.Equal("Workshop", g.Player.CurrentRoom.Name);
-        Assert.Contains(g.Player.Inventory, i => i is Key);
-    }
-
-    [Fact]
-    public void GoblinBlocksOnlyGuardedExitAndCanKillWoundedPlayer()
-    {
-        Game g = AtGoblin(false);
-        Assert.Contains("wounded", g.Execute("GO EAST"));
-        Assert.True(g.Player.IsWounded);
-        Assert.Equal("Guardroom", g.Player.CurrentRoom.Name);
-        Assert.Contains("Workshop", g.Execute("GO SOUTH"));
-        Assert.Contains("Guardroom", g.Execute("GO NORTH"));
-        Assert.Contains("You lose", g.Execute("GO EAST"));
-        Assert.True(g.IsOver);
-    }
-
-    [Fact]
-    public void PotionAndWeaponRequireTheRightCondition()
-    {
-        Game g = AtGoblin();
-        Assert.Contains("do not need", g.Execute("USE POTION"));
-        Assert.Contains(g.Player.Inventory, i => i is Potion);
         Play(g, "GO EAST");
-        Assert.Contains("heals", g.Execute("USE POTION"));
-        Assert.False(g.Player.IsWounded);
-        Assert.DoesNotContain(g.Player.Inventory, i => i is Potion);
-        Assert.Contains("defeat", g.Execute("USE WEAPON"));
-        Assert.Contains("no active", g.Execute("USE WEAPON"));
-        Assert.Contains("Junction", g.Execute("GO EAST"));
+        Assert.Same(door, g.Player.CurrentRoom.Exits[Direction.West].Door);
+        Assert.Contains("Gallery", g.Execute("GO WEST"));
+        Assert.Contains(g.Player.Inventory, i => i is Key { Name: "Iron Key" });
     }
 
     [Fact]
-    public void LeverChestAndVictoryAreSeparateActions()
+    public void LeverCreatesTwoExitsOnlyOnceAndMapShowsNewPassage()
     {
-        Game g = AtGoblin();
-        Play(g, "USE WEAPON", "GO EAST");
+        var g = InStorage();
         Assert.Contains("no exit", g.Execute("GO NORTH"));
-        Assert.Contains("not here", g.Execute("TAKE LEVER"));
+        Assert.DoesNotContain("North:", g.Execute("MAP").Split(Environment.NewLine).Single(x => x.StartsWith("Storage ->")));
         Assert.Contains("passage", g.Execute("INTERACT LEVER"));
         Assert.Contains("already", g.Execute("INTERACT LEVER"));
-        Play(g, "GO NORTH");
-        Assert.Contains("not here", g.Execute("TAKE TREASURE"));
-        Assert.Contains("locked", g.Execute("OPEN CHEST"));
-        Play(g, "GO EAST", "TAKE TREASURE KEY", "GO WEST");
-        Assert.Contains("chest is open", g.Execute("OPEN CHEST"));
-        Assert.False(g.IsOver);
-        Assert.Contains("already open", g.Execute("OPEN CHEST"));
-        Assert.Single(g.Player.CurrentRoom.Items, i => i is Treasure);
-        Assert.Contains("You win", g.Execute("TAKE TREASURE"));
-        Assert.True(g.IsOver);
-        Assert.True(g.Won);
+        Assert.Contains("North: ?", g.Execute("MAP").Split(Environment.NewLine).Single(x => x.StartsWith("Storage ->")));
+        Assert.Contains("Workshop", g.Execute("GO NORTH"));
+        Assert.Contains("Storage", g.Execute("GO SOUTH"));
     }
 
     [Fact]
-    public void MapDoesNotRevealUnvisitedRoomsOrHiddenPassage()
+    public void GoblinBlocksOnlyGuardedExitAndCanDefeatWoundedPlayer()
     {
-        Game g = NewGame();
-        Assert.Contains("Entrance", g.Execute("MAP"));
-        Assert.DoesNotContain("Gallery", g.Execute("MAP"));
+        var g = InWorkshop();
+        Assert.Contains("wounded", g.Execute("GO EAST"));
+        Assert.Equal("Workshop", g.Player.CurrentRoom.Name);
+        Assert.Equal(Direction.South, g.Player.ReturnDirection);
+        Assert.Contains("Storage", g.Execute("GO SOUTH"));
+        Assert.Contains("Workshop", g.Execute("GO NORTH"));
+        Assert.Contains("You lose", g.Execute("GO EAST"));
+        Assert.True(g.Player.IsDefeated);
+    }
+
+    [Fact]
+    public void PotionHealsAndWeaponTargetsOnlyLocalNamedGoblin()
+    {
+        var g = InWorkshop();
+        Play(g, "TAKE POTION");
+        Assert.Contains("do not need", g.Execute("USE POTION"));
+        Assert.Contains(g.Player.Inventory, i => i is Potion);
+        Assert.Contains("no active", g.Execute("USE WEAPON ON DRAGON"));
         Play(g, "GO EAST");
-        Assert.Contains("Entrance", g.Execute("MAP"));
-        Assert.Contains("Gallery", g.Execute("MAP"));
-        Assert.DoesNotContain("Archive", g.Execute("MAP"));
-        g = AtGoblin();
-        Play(g, "USE WEAPON", "GO EAST");
-        Assert.DoesNotContain("North:", g.Execute("MAP").Split(Environment.NewLine)
-            .Single(line => line.StartsWith("Junction ->")));
-        Play(g, "INTERACT LEVER");
-        Assert.Contains("North: ?", g.Execute("MAP").Split(Environment.NewLine)
-            .Single(line => line.StartsWith("Junction ->")));
+        Assert.Contains("heals", g.Execute("USE POTION"));
+        Assert.Equal(PlayerHealth.Healthy, g.Player.Health);
+        Assert.DoesNotContain(g.Player.Inventory, i => i is Potion);
+        Assert.Contains("defeat", g.Execute("USE WEAPON ON GOBLIN"));
+        Assert.Empty(g.Player.CurrentRoom.Creatures);
+        Assert.Contains("no active", g.Execute("USE WEAPON ON GOBLIN"));
+        Assert.Contains("Inner Hall", g.Execute("GO EAST"));
+    }
+
+    [Fact]
+    public void ChestKeepsTheDesignatedTreasureUntilExactKeyOpensIt()
+    {
+        var room = new Room("Test Hall", "A room for checking identity.");
+        var treasure = new Treasure();
+        var key = new Key("Chest Key");
+        var lookalike = new Key("Chest Key");
+        var g = new Game(room, treasure);
+        var chest = new TreasureChest(key, treasure);
+        room.Add(chest);
+        room.Add(lookalike);
+        g.Player.Take(lookalike);
+        Assert.Contains("locked", g.Execute("OPEN TREASURE CHEST"));
+        Assert.Same(treasure, chest.ContainedTreasure);
+        Assert.DoesNotContain(treasure, room.Items);
+        room.Add(key);
+        g.Player.Take(key);
+        Assert.Contains("is open", g.Execute("OPEN TREASURE CHEST"));
+        Assert.Null(chest.ContainedTreasure);
+        Assert.True(g.Player.Carries(key));
+        Assert.False(g.Won);
+        Assert.Contains("already open", g.Execute("OPEN TREASURE CHEST"));
+        Assert.Same(treasure, Assert.Single(room.Items));
+        Assert.Contains("Victory", g.Execute("TAKE TREASURE"));
+        Assert.True(g.Player.Carries(treasure));
+        Assert.True(g.IsOver);
+    }
+
+    [Fact]
+    public void CollectingAnUnrelatedTreasureDoesNotWin()
+    {
+        var room = new Room("Test Hall", "");
+        var g = new Game(room, new Treasure());
+        room.Add(new Treasure());
+        Assert.Contains("Taken", g.Execute("TAKE TREASURE"));
+        Assert.False(g.Won);
+    }
+
+    [Fact]
+    public void LessonTenRouteWinsWithChestKeyInInnerHall()
+    {
+        var g = InWorkshop();
+        Play(g, "GO EAST", "TAKE POTION", "USE POTION", "USE WEAPON ON GOBLIN", "GO EAST");
+        Assert.Equal("Inner Hall", g.Player.CurrentRoom.Name);
+        Assert.Contains("locked", g.Execute("OPEN TREASURE CHEST"));
+        Assert.Contains("not here", g.Execute("TAKE TREASURE"));
+        Play(g, "TAKE CHEST KEY", "OPEN TREASURE CHEST", "LOOK");
+        Assert.Contains("Victory", g.Execute("TAKE TREASURE"));
     }
 
     [Fact]
     public void DifferentGamesHaveIndependentState()
     {
-        Game first = NewGame();
-        Game second = NewGame();
-        Play(first, "TAKE LAMP", "USE LAMP");
+        var first = Dungeon.CreateGame();
+        var second = Dungeon.CreateGame();
+        Play(first, "GO EAST", "TAKE LAMP", "USE LAMP");
+        Play(second, "GO EAST");
         Assert.Empty(second.Player.Inventory);
         Assert.Contains(second.Player.CurrentRoom.Items, item => item is Lamp { IsOn: false });
     }

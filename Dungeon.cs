@@ -2,36 +2,38 @@ namespace AdventureGame;
 
 public static class Dungeon
 {
-    public static Room Create()
+    public static Game CreateGame()
     {
         var entrance = new Room("Entrance", "Daylight spills through the doorway.");
         var gallery = new Room("Gallery", "Faded banners hang along the stone walls.");
         var archive = new Room("Archive", "Dusty chronicles cover the shelves.", isDark: true);
-        var workshop = new Room("Workshop", "An old workbench stands in the middle.");
-        var guardroom = new Room("Guardroom", "A stone arch leads deeper underground.");
-        var junction = new Room("Junction", "You notice a lever next to the solid north wall.");
-        var vault = new Room("Vault", "You step into a stone vault.");
-        var annex = new Room("Annex", "A brass key rests on a stone pedestal.");
-        vault.Add(new TreasureChest("treasure"));
-        annex.Add(new Key("Treasure Key", "treasure"));
-        Link(vault, Direction.East, annex);
-        guardroom.Add(new Goblin(Direction.East));
-        Link(guardroom, Direction.East, junction);
-        junction.Add(new Lever("Lever", () => Link(junction, Direction.North, vault)));
-        var ironDoor = new Door("Iron Door", "iron");
+        var storage = new Room("Storage", "Old supply crates stand below a wall lever.");
+        var workshop = new Room("Workshop", "A quiet workshop lined with tools and benches.");
+        var innerHall = new Room("Inner Hall", "A quiet hall behind the workshop.");
+        var ironKey = new Key("Iron Key");
+        var chestKey = new Key("Chest Key");
+        var treasure = new Treasure();
+
+        gallery.Add(new Collectible("Old Coin"));
+        gallery.Add(new Collectible("Copper Ring"));
+        gallery.Add(new Lamp());
+        archive.Add(new Collectible("Brass Token"));
+        archive.Add(ironKey);
+        storage.Add(new Weapon());
+        storage.Add(new Lever("Lever", () => Link(storage, Direction.North, workshop)));
         workshop.Add(new Potion());
-        workshop.Add(new Weapon());
-        workshop.Add(new Key("Iron Key", "iron"));
-        Link(workshop, Direction.North, guardroom, ironDoor);
-        entrance.Add(new Collectible("Coin"));
-        entrance.Add(new Lamp());
+        workshop.Add(new Goblin(Direction.East));
+        innerHall.Add(chestKey);
+        innerHall.Add(new TreasureChest(chestKey, treasure));
+
         Link(entrance, Direction.East, gallery);
         Link(gallery, Direction.North, archive);
-        Link(gallery, Direction.East, workshop);
-        return entrance;
+        Link(gallery, Direction.East, storage, new Door("Iron Door", ironKey));
+        Link(workshop, Direction.East, innerHall);
+        return new Game(entrance, treasure);
     }
 
-    internal static void Link(Room first, Direction direction, Room second, Door? door = null)
+    private static void Link(Room first, Direction direction, Room second, Door? door = null)
     {
         first.Connect(direction, second, door);
         second.Connect(direction.Opposite(), first, door);

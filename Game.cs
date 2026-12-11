@@ -1,27 +1,41 @@
 namespace AdventureGame;
 
-public sealed class Game(Room entrance)
+public sealed class Game(Room entrance, Treasure goal)
 {
     public Player Player { get; } = new(entrance);
-    public bool IsOver { get; private set; }
-    public bool Won { get; private set; }
+    private bool quit;
+    public bool IsOver => quit || Player.IsDefeated || Won;
+    public bool Won => Player.Carries(goal);
     private Room Room => Player.CurrentRoom;
     private readonly Grue grue = new();
-    private bool InDarkness => Room.IsDark && !Player.Inventory.OfType<Lamp>().Any(l => l.IsOn);
+    internal bool InDarkness => Room.IsDark && !Player.Inventory.Concat(Room.Items).OfType<Lamp>().Any(l => l.IsOn);
 
     public string Execute(string input)
     {
         if (IsOver)
             return "The game has ended.";
-        ActionPlan plan = Commands.Plan(this, input);
-        if (plan.Apply is null)
-            return plan.Feedback;
-        if (InDarkness && !plan.SafeInDark)
+        string[] words = input.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length == 0)
+            return "Enter a command.";
+        string target = string.Join(" ", words.Skip(1));
+        if (Matches(words[0], "QUIT"))
+            return target.Length == 0 ? Quit() : "QUIT takes no arguments.";
+
+        ICommand? command = Commands.Find(words[0]);
+        if (command is null)
+            return "Invalid command.";
+        string? syntaxError = command.Validate(target);
+        if (syntaxError is not null)
+            return syntaxError;
+        if (InDarkness && !command.IsSafe(this, target))
         {
-            IsOver = true;
-            return grue.Encounter();
+            Player.Defeat();
+            return grue.Encounter(command.InterruptedAttempt);
         }
-        return plan.Apply();
+
+        ActionPlan plan = command.Plan(this, target);
+        string result = plan.Apply is null ? plan.Feedback : plan.Apply();
+        return Won ? result + "\nYou recovered the Treasure. Victory!" : result;
     }
 
     public string Describe()
@@ -30,8 +44,13 @@ public sealed class Game(Room entrance)
             return "It is too dark to see. You can go back the way you came.";
         string exits = string.Join(", ", Room.Exits.Select(exit =>
             exit.Value.Door is { } door ? $"{exit.Key} ({door.Name}: {(door.IsOpen ? "open" : "closed")})" : exit.Key.ToString()));
-        string fixtures = Room.Fixtures.Count == 0 ? "(none)" : string.Join(", ", Room.Fixtures.Select(fixture => fixture.Name));
-        string creatures = string.Join(", ", Room.Creatures.Where(c => c.IsActive).Select(c => c.Name));
+        string fixtures = Room.Fixtures.Count == 0 ? "(none)" : string.Join(", ", Room.Fixtures.Select(fixture => fixture switch
+        {
+            OpenableFixture openable => $"{fixture.Name} ({(openable.IsOpen ? "open" : openable.IsLocked ? "locked" : "closed")})",
+            IInteractable mechanism => $"{fixture.Name} ({mechanism.Status})",
+            _ => fixture.Name
+        }));
+        string creatures = string.Join(", ", Room.Creatures.Select(c => c.Name));
         if (creatures.Length == 0)
             creatures = "(none)";
         return $"{Room.Name}: {Room.Description}\nExits: {exits}\nItems: {Names(Room.Items)}\nObjects: {fixtures}\nCreatures: {creatures}";
@@ -45,13 +64,13 @@ public sealed class Game(Room entrance)
             return new("There is no exit in that direction.");
         if (exit.Door is { IsOpen: false } door)
             return new($"{door.Name} is closed.");
-        if (Room.Creatures.OfType<Goblin>().Any(goblin => goblin.IsActive && goblin.GuardedExit == direction))
+        if (Room.Creatures.OfType<Goblin>().Any(goblin => goblin.GuardedExit == direction))
             return ActionPlan.Ready(HandleGoblin);
         return ActionPlan.Ready(() =>
         {
             Player.MoveTo(exit.Destination, direction);
             return Describe();
-        }, safeInDark: direction == Player.ReturnDirection);
+        });
     }
 
     internal ActionPlan PlanTake(string target)
@@ -62,12 +81,6 @@ public sealed class Game(Room entrance)
         return ActionPlan.Ready(() =>
         {
             Player.Take(item);
-            if (item is Treasure)
-            {
-                IsOver = true;
-                Won = true;
-                return "You take the treasure. You win!";
-            }
             return $"Taken: {item.Name}.";
         });
     }
@@ -84,15 +97,15 @@ public sealed class Game(Room entrance)
         });
     }
 
-    internal ActionPlan PlanUse(string target)
+    internal ActionPlan PlanUse(string itemName, string? target)
     {
-        Item? item = Player.Inventory.FirstOrDefault(i => Matches(i.Name, target));
-        return item is null ? new("You are not carrying that item.") : item.PlanUse(this);
+        Item? item = Player.Inventory.FirstOrDefault(i => Matches(i.Name, itemName));
+        return item is null ? new("You are not carrying that item.") : item.PlanUse(this, target);
     }
 
     internal ActionPlan PlanOpen(string target)
     {
-        Fixture? fixture = Room.Fixtures.FirstOrDefault(f => Matches(f.Name, target));
+        Fixture? fixture = Room.Fixtures.FirstOrDefault(f => Matches(f.Name, target) || (f is TreasureChest && Matches("Chest", target)));
         return fixture is IOpenable openable ? openable.PlanOpen(this) : new("You cannot open that here.");
     }
 
@@ -106,7 +119,7 @@ public sealed class Game(Room entrance)
     {
         if (Player.IsWounded)
         {
-            IsOver = true;
+            Player.Defeat();
             return "The Goblin strikes again. You lose.";
         }
         Player.Wound();
@@ -139,7 +152,7 @@ public sealed class Game(Room entrance)
     internal string ShowInventory() => $"Inventory: {Names(Player.Inventory)}";
     internal string Quit()
     {
-        IsOver = true;
+        quit = true;
         return "You quit the game.";
     }
 

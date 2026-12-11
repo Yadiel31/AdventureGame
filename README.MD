@@ -22,12 +22,14 @@ dotnet run --no-build --project AdventureGame.csproj
 
 - GO NORTH, GO SOUTH, GO EAST, GO WEST
 - LOOK, INVENTORY, MAP, QUIT
-- TAKE <item>, DROP <item>, USE <item>
+- TAKE <item>, DROP <item>, USE <item> [ON <target>]
 - OPEN <object>, INTERACT <object>
 
 In darkness you can go back the way you came, switch on a carried lamp,
-or quit. An invalid command leaves the game unchanged. MAP shows names of
-visited rooms and question marks for unknown destinations.
+or quit. A switched-on lamp still illuminates the room when dropped.
+Unknown verbs and malformed commands leave the game unchanged; a well-formed
+unsafe attempt in darkness meets the Grue before checking whether it could
+succeed. MAP marks visited rooms and leaves unknown destinations unnamed.
 
 See [the recording checklist](docs/demo.md) for a repeatable walk-through and
 [the traceability matrix](RTM.MD) for where the rules are implemented and tested.
