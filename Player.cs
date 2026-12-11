@@ -5,6 +5,21 @@ public sealed class Player(Room startingRoom)
     public Room CurrentRoom { get; private set; } = startingRoom;
     public Direction? ReturnDirection { get; private set; }
 
+    private readonly List<Item> inventory = new();
+
+    public IReadOnlyList<Item> Inventory => inventory.AsReadOnly();
+    public void Take(Item item)
+    {
+        CurrentRoom.Remove(item);
+        inventory.Add(item);
+    }
+
+    public void Drop(Item item)
+    {
+        inventory.Remove(item);
+        CurrentRoom.Add(item);
+    }
+
     public void MoveTo(Room room, Direction direction)
     {
         CurrentRoom = room;

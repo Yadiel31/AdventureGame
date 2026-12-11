@@ -8,6 +8,7 @@ public static class Dungeon
         var gallery = new Room("Gallery", "Faded banners hang along the stone walls.");
         var archive = new Room("Archive", "Dusty chronicles cover the shelves.", isDark: true);
         var workshop = new Room("Workshop", "An old workbench stands in the middle.");
+        entrance.Add(new Item("Coin"));
         Link(entrance, Direction.East, gallery);
         Link(gallery, Direction.North, archive);
         Link(gallery, Direction.East, workshop);

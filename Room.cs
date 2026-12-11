@@ -7,6 +7,12 @@ public class Room
     public bool IsDark { get; }
     private readonly Dictionary<Direction, Room> exits = new();
 
+    private readonly List<Item> items = new();
+
+    public IReadOnlyList<Item> Items => items.AsReadOnly();
+    public void Add(Item item) => items.Add(item);
+    public void Remove(Item item) => items.Remove(item);
+
     public Room(string name, string description, bool isDark = false)
     {
         Name = name;
