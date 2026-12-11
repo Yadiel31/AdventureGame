@@ -163,7 +163,7 @@ public class GameTests
         Assert.Contains("chest is open", g.Execute("OPEN CHEST"));
         Assert.False(g.IsOver);
         Assert.Contains("already open", g.Execute("OPEN CHEST"));
-        Assert.Single(g.Player.CurrentRoom.Items.Where(i => i is Treasure));
+        Assert.Single(g.Player.CurrentRoom.Items, i => i is Treasure);
         Assert.Contains("You win", g.Execute("TAKE TREASURE"));
         Assert.True(g.IsOver);
         Assert.True(g.Won);
