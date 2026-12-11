@@ -4,6 +4,7 @@ public sealed class Game(Room entrance)
 {
     public Player Player { get; } = new(entrance);
     public bool IsOver { get; private set; }
+    public bool Won { get; private set; }
     private Room Room => Player.CurrentRoom;
     private readonly Grue grue = new();
     private bool InDarkness => Room.IsDark && !Player.Inventory.OfType<Lamp>().Any(l => l.IsOn);
@@ -61,6 +62,12 @@ public sealed class Game(Room entrance)
         return ActionPlan.Ready(() =>
         {
             Player.Take(item);
+            if (item is Treasure)
+            {
+                IsOver = true;
+                Won = true;
+                return "You take the treasure. You win!";
+            }
             return $"Taken: {item.Name}.";
         });
     }

@@ -53,3 +53,5 @@ public sealed class Weapon() : Item("Weapon")
         });
     }
 }
+
+public sealed class Treasure() : Item("Treasure");

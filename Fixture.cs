@@ -56,3 +56,12 @@ public sealed class Lever(string name, Action enablePassage) : Fixture(name), II
         });
     }
 }
+
+public sealed class TreasureChest(string lockId) : OpenableFixture("Chest", lockId)
+{
+    protected override string OnOpened(Game game)
+    {
+        game.Player.CurrentRoom.Add(new Treasure());
+        return "The chest is open. You can now TAKE TREASURE.";
+    }
+}

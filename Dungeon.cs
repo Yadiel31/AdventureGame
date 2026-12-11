@@ -11,6 +11,10 @@ public static class Dungeon
         var guardroom = new Room("Guardroom", "A stone arch leads deeper underground.");
         var junction = new Room("Junction", "You notice a lever next to the solid north wall.");
         var vault = new Room("Vault", "You step into a stone vault.");
+        var annex = new Room("Annex", "A brass key rests on a stone pedestal.");
+        vault.Add(new TreasureChest("treasure"));
+        annex.Add(new Key("Treasure Key", "treasure"));
+        Link(vault, Direction.East, annex);
         guardroom.Add(new Goblin(Direction.East));
         Link(guardroom, Direction.East, junction);
         junction.Add(new Lever("Lever", () => Link(junction, Direction.North, vault)));
