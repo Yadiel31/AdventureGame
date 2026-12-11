@@ -49,7 +49,9 @@ public sealed class Weapon() : Item("Weapon")
 {
     internal override ActionPlan PlanUse(Game game, string? target)
     {
-        Goblin? goblin = game.Player.CurrentRoom.Creatures.OfType<Goblin>().FirstOrDefault(g => target is null || Game.Matches(g.Name, target));
+        if (target is null)
+            return new("Name a target: USE WEAPON ON <Goblin name>.");
+        Goblin? goblin = game.Player.CurrentRoom.Creatures.OfType<Goblin>().FirstOrDefault(g => Game.Matches(g.Name, target));
         if (goblin is null)
             return new("There is no active Goblin here.");
         return ActionPlan.Ready(() =>

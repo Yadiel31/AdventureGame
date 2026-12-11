@@ -1,9 +1,8 @@
 # Adventure Game Requirement Traceability Matrix
 
-Requirement references are based on the available Game Bible and the updated
-Adventure Game lessons 02–10. The course GDD v1.7.0 was not among the provided
-files. Test evidence is in AdventureGame.Tests/GameTests.cs and the console
-rehearsal is in docs/demo.md.
+Reviewed against **Game Design Document v1.7.0**. Automated evidence is in
+AdventureGame.Tests/GameTests.cs; the six baseline demonstration groups are
+mapped to repeatable paths in docs/demo.md.
 
 | Requirement | Status | Implementation | Evidence |
 |---|---|---|---|
@@ -11,22 +10,22 @@ rehearsal is in docs/demo.md.
 | AGB-FR-002 | Implemented | Game.Describe | DarkRoomConcealsContentsAndAllowsRetreat; demo |
 | AGB-FR-003 | Implemented | Game.PlanGo / Fixture.cs | DoorSharedByBothExitsRemainsOpenAndDoesNotConsumeKey |
 | AGB-FR-004 | Implemented | Game.PlanGo | MovementAndItemTransfersAreCaseInsensitive |
-| AGB-FR-005 | Implemented | Game.Describe | DarkRoomConcealsContentsAndAllowsRetreat |
-| AGB-FR-006 | Implemented | Game.Execute / Grue.cs | WellFormedUnsafeAttemptMeetsGrueBeforeWorldLookup; MalformedCommandsAndQuitAreSafeInDarkness |
-| AGB-FR-007 | Implemented | Lamp.PlanUse / Game.InDarkness | LampCanBeRelitAndStillIlluminatesWhenDropped |
+| AGB-FR-005 | Implemented | Game.Describe | DarkRoomConcealsContentsAndAllowsRetreat; AnActiveLampDoesNotIlluminateAnAdjacentRoom |
+| AGB-FR-006 | Implemented | Game.Execute / Grue.cs | WellFormedUnsafeAttemptMeetsGrueBeforeWorldLookup; DroppedSwitchedOffLampIsNotASafeException; ARealExitThatIsNotTheEntryRouteDoesNotProtectYou |
+| AGB-FR-007 | Implemented | Lamp.PlanUse / Game.InDarkness | LampCanBeRelitAndStillIlluminatesWhenDropped; ReactivatingCarriedLampDoesNotAutomaticallyLook |
 | AGB-FR-008 | Implemented | Room.Items / Dungeon.cs | MovementAndItemTransfersAreCaseInsensitive |
 | AGB-FR-009 | Implemented | Game.PlanTake / Player.Take | MovementAndItemTransfersAreCaseInsensitive |
 | AGB-FR-010 | Implemented | Player.Inventory / Game.ShowInventory | MovementAndItemTransfersAreCaseInsensitive |
 | AGB-FR-011 | Implemented | Game.PlanDrop / Player.Drop | MovementAndItemTransfersAreCaseInsensitive |
 | AGB-FR-012 | Implemented | Game.PlanUse / Item.cs | PotionHealsAndWeaponTargetsOnlyLocalNamedGoblin |
-| AGB-FR-013 | Implemented | Lamp / Potion / Weapon | Lamp, potion and weapon tests |
-| AGB-FR-014 | Implemented | Door / TreasureChest | Door and chest tests |
+| AGB-FR-013 | Implemented | Lamp / Potion / Weapon | PotionHealsAndWeaponTargetsOnlyLocalNamedGoblin; OrdinaryRejectionsDoNotConsumeEquipmentOrAlterTheWorld |
+| AGB-FR-014 | Implemented | Door / TreasureChest | Door and chest tests; UnlockedClosedDoorOpensWithoutAnyKey |
 | AGB-FR-015 | Implemented | OpenableFixture / Key | Door and chest tests |
 | AGB-FR-016 | Implemented | IOpenable / OpenableFixture | Door and chest tests |
 | AGB-FR-017 | Implemented | Lever / IInteractable | LeverCreatesTwoExitsOnlyOnceAndMapShowsNewPassage |
 | AGB-FR-018 | Implemented | Room.Creatures / Dungeon.cs | GoblinBlocksOnlyGuardedExitAndCanDefeatWoundedPlayer |
 | AGB-FR-019 | Implemented | Grue / Goblin | Darkness and goblin tests |
-| AGB-FR-020 | Implemented | Game.HandleGoblin / Weapon | Goblin and weapon tests |
+| AGB-FR-020 | Implemented | Game.HandleGoblin / Weapon | Goblin and weapon tests; DefeatedGoblinStaysGoneWhenPlayerRevisits |
 | AGB-FR-021 | Implemented | TreasureChest / Dungeon.cs | ChestKeepsTheDesignatedTreasureUntilExactKeyOpensIt |
 | AGB-FR-022 | Implemented | TreasureChest.OnOpened | ChestKeepsTheDesignatedTreasureUntilExactKeyOpensIt |
 | AGB-FR-023 | Implemented | Game.Won / Player.Carries | ChestKeepsTheDesignatedTreasureUntilExactKeyOpensIt |

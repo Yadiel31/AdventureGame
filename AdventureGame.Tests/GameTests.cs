@@ -237,6 +237,92 @@ public class GameTests
     }
 
     [Fact]
+    public void UnlockedClosedDoorOpensWithoutAnyKey()
+    {
+        var g = Dungeon.CreateGame();
+        Play(g, "GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH");
+        Assert.DoesNotContain(g.Player.Inventory, i => i is Key);
+        var door = g.Player.CurrentRoom.Exits[Direction.East].Door!;
+        Assert.False(door.IsLocked);
+        Assert.False(door.IsOpen);
+        Assert.Contains("closed", g.Execute("GO EAST"));
+        Assert.Contains("is open", g.Execute("OPEN WOODEN DOOR"));
+        Assert.Contains("Side Alcove", g.Execute("GO EAST"));
+        Assert.Same(door, g.Player.CurrentRoom.Exits[Direction.West].Door);
+        Assert.Contains("Archive", g.Execute("GO WEST"));
+    }
+
+    [Fact]
+    public void ARealExitThatIsNotTheEntryRouteDoesNotProtectYou()
+    {
+        var g = Dungeon.CreateGame();
+        Play(g, "GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH", "OPEN WOODEN DOOR", "USE LAMP");
+        Assert.True(g.Player.CurrentRoom.Exits[Direction.East].Door!.IsOpen);
+        Assert.Equal(Direction.South, g.Player.ReturnDirection);
+        Assert.Contains("Grue", g.Execute("GO EAST"));
+        Assert.Equal("Archive", g.Player.CurrentRoom.Name);
+    }
+
+    [Fact]
+    public void AnActiveLampDoesNotIlluminateAnAdjacentRoom()
+    {
+        var g = Dungeon.CreateGame();
+        Play(g, "GO EAST", "TAKE LAMP", "USE LAMP", "DROP LAMP");
+        Assert.Contains("too dark", g.Execute("GO NORTH"));
+        Assert.False(g.IsOver);
+        Assert.Contains("Gallery", g.Execute("GO SOUTH"));
+    }
+
+    [Theory]
+    [InlineData("TAKE SPARE LAMP")]
+    [InlineData("USE SPARE LAMP")]
+    public void DroppedSwitchedOffLampIsNotASafeException(string action)
+    {
+        var g = Dungeon.CreateGame();
+        Play(g, "GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH", "OPEN WOODEN DOOR", "GO EAST",
+            "TAKE SPARE LAMP", "GO WEST", "DROP SPARE LAMP", "USE LAMP");
+        var lamp = Assert.IsType<Lamp>(g.Player.CurrentRoom.Items.Single(i => i.Name == "Spare Lamp"));
+        Assert.False(lamp.IsOn);
+        Assert.Contains("Grue", g.Execute(action));
+        Assert.False(g.Player.Carries(lamp));
+        Assert.Contains(lamp, g.Player.CurrentRoom.Items);
+    }
+
+    [Fact]
+    public void ReactivatingCarriedLampDoesNotAutomaticallyLook()
+    {
+        var g = Dungeon.CreateGame();
+        Play(g, "GO EAST", "TAKE LAMP", "GO NORTH");
+        string activation = g.Execute("USE LAMP");
+        Assert.Contains("lamp is on", activation);
+        Assert.DoesNotContain("Archive", activation);
+        Assert.DoesNotContain("Brass Token", activation);
+        Assert.Contains("Brass Token", g.Execute("LOOK"));
+    }
+
+    [Fact]
+    public void OrdinaryRejectionsDoNotConsumeEquipmentOrAlterTheWorld()
+    {
+        var g = InWorkshop();
+        Play(g, "TAKE POTION");
+        Assert.Contains("Usage", g.Execute("USE WEAPON ON GOBLIN ON GOBLIN"));
+        Assert.Contains("without a target", g.Execute("USE LAMP ON GOBLIN"));
+        Assert.Contains("without a target", g.Execute("USE POTION ON GOBLIN"));
+        Assert.Contains("Name a target", g.Execute("USE WEAPON"));
+        Assert.Contains("no active", g.Execute("USE WEAPON ON DRAGON"));
+        Assert.Single(g.Player.CurrentRoom.Creatures);
+        Assert.Contains(g.Player.Inventory, i => i is Potion);
+    }
+
+    [Fact]
+    public void DefeatedGoblinStaysGoneWhenPlayerRevisits()
+    {
+        var g = InWorkshop();
+        Play(g, "USE WEAPON ON GOBLIN", "GO EAST", "GO WEST");
+        Assert.Empty(g.Player.CurrentRoom.Creatures);
+        Assert.Contains("Inner Hall", g.Execute("GO EAST"));
+    }
+    [Fact]
     public void DifferentGamesHaveIndependentState()
     {
         var first = Dungeon.CreateGame();
