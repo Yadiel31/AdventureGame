@@ -2,7 +2,6 @@
 
 A C# console dungeon for COMP2400. Explore connected rooms, solve obstacles,
 and take the treasure. Commands and item names are not case-sensitive.
-Yadiel started the project and its Room model; Jarvis assisted with implementation, tests, and documentation.
 
 ## Build and run
 
