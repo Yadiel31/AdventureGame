@@ -2,6 +2,8 @@ namespace AdventureGame;
 
 public sealed class Player(Room startingRoom)
 {
+    private readonly HashSet<Room> visited = [startingRoom];
+    internal bool HasVisited(Room room) => visited.Contains(room);
     public Room CurrentRoom { get; private set; } = startingRoom;
     public Direction? ReturnDirection { get; private set; }
 
@@ -28,6 +30,7 @@ public sealed class Player(Room startingRoom)
 
     public void MoveTo(Room room, Direction direction)
     {
+        visited.Add(room);
         CurrentRoom = room;
         ReturnDirection = direction.Opposite();
     }

@@ -113,6 +113,29 @@ public sealed class Game(Room entrance)
         return "The Goblin blocks the exit. You are wounded.";
     }
 
+    internal string ShowMap()
+    {
+        var seen = new HashSet<Room>();
+        var pending = new Queue<Room>();
+        var lines = new List<string> { $"Map (visited rooms). You are in {Room.Name}." };
+        pending.Enqueue(Room);
+        while (pending.TryDequeue(out Room? room))
+        {
+            if (!seen.Add(room))
+                continue;
+            var exits = new List<string>();
+            foreach ((Direction direction, Exit exit) in room.Exits)
+            {
+                bool visited = Player.HasVisited(exit.Destination);
+                exits.Add($"{direction}: {(visited ? exit.Destination.Name : "?")}");
+                if (visited)
+                    pending.Enqueue(exit.Destination);
+            }
+            lines.Add($"{room.Name} -> {string.Join(", ", exits)}");
+        }
+        return string.Join(Environment.NewLine, lines);
+    }
+
     internal string ShowInventory() => $"Inventory: {Names(Player.Inventory)}";
     internal string Quit()
     {

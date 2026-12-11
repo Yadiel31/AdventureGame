@@ -22,6 +22,7 @@ internal static class Commands
 
     private static readonly Dictionary<string, ICommand> Available = new(StringComparer.OrdinalIgnoreCase)
     {
+        ["MAP"] = NoTarget(g => g.ShowMap()),
         ["LOOK"] = NoTarget(g => g.Describe()),
         ["GO"] = WithTarget("GO <direction>", (g, t) => g.PlanGo(t)),
         ["TAKE"] = WithTarget("TAKE <item>", (g, t) => g.PlanTake(t)),
