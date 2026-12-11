@@ -5,7 +5,7 @@ public class Room
     public string Name { get; }
     public string Description { get; set; }
     public bool IsDark { get; }
-    private readonly Dictionary<Direction, Room> exits = new();
+    private readonly Dictionary<Direction, Exit> exits = new();
 
     private readonly List<Item> items = new();
 
@@ -20,6 +20,15 @@ public class Room
         IsDark = isDark;
     }
 
-    public IReadOnlyDictionary<Direction, Room> Exits => exits;
-    public void Connect(Direction direction, Room destination) => exits.Add(direction, destination);
+    public IReadOnlyDictionary<Direction, Exit> Exits => exits;
+    private readonly List<Fixture> fixtures = new();
+    public IReadOnlyList<Fixture> Fixtures => fixtures.AsReadOnly();
+    public void Add(Fixture fixture) => fixtures.Add(fixture);
+
+    public void Connect(Direction direction, Room destination, Door? door = null)
+    {
+        exits.Add(direction, new Exit(destination, door));
+        if (door is not null)
+            Add(door);
+    }
 }

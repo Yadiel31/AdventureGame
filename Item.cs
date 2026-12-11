@@ -18,3 +18,8 @@ public sealed class Lamp(string name = "Lamp") : Item(name)
         return IsOn ? "The lamp is on." : "The lamp is off.";
     }, safeInDark: !IsOn);
 }
+
+public sealed class Key(string name, string lockId) : Item(name)
+{
+    public string LockId { get; } = lockId;
+}

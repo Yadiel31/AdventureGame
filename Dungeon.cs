@@ -8,6 +8,10 @@ public static class Dungeon
         var gallery = new Room("Gallery", "Faded banners hang along the stone walls.");
         var archive = new Room("Archive", "Dusty chronicles cover the shelves.", isDark: true);
         var workshop = new Room("Workshop", "An old workbench stands in the middle.");
+        var guardroom = new Room("Guardroom", "A stone arch leads deeper underground.");
+        var ironDoor = new Door("Iron Door", "iron");
+        workshop.Add(new Key("Iron Key", "iron"));
+        Link(workshop, Direction.North, guardroom, ironDoor);
         entrance.Add(new Collectible("Coin"));
         entrance.Add(new Lamp());
         Link(entrance, Direction.East, gallery);
@@ -16,9 +20,9 @@ public static class Dungeon
         return entrance;
     }
 
-    private static void Link(Room first, Direction direction, Room second)
+    internal static void Link(Room first, Direction direction, Room second, Door? door = null)
     {
-        first.Connect(direction, second);
-        second.Connect(direction.Opposite(), first);
+        first.Connect(direction, second, door);
+        second.Connect(direction.Opposite(), first, door);
     }
 }

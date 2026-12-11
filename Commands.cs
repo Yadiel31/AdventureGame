@@ -26,6 +26,7 @@ internal static class Commands
         ["GO"] = WithTarget("GO <direction>", (g, t) => g.PlanGo(t)),
         ["TAKE"] = WithTarget("TAKE <item>", (g, t) => g.PlanTake(t)),
         ["USE"] = WithTarget("USE <item>", (g, t) => g.PlanUse(t)),
+        ["OPEN"] = WithTarget("OPEN <object>", (g, t) => g.PlanOpen(t)),
         ["DROP"] = WithTarget("DROP <item>", (g, t) => g.PlanDrop(t)),
         ["INVENTORY"] = NoTarget(g => g.ShowInventory()),
         ["QUIT"] = NoTarget(g => g.Quit(), safeInDark: true)

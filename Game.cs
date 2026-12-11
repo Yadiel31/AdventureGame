@@ -27,19 +27,23 @@ public sealed class Game(Room entrance)
     {
         if (InDarkness)
             return "It is too dark to see. You can go back the way you came.";
-        string exits = string.Join(", ", Room.Exits.Keys);
-        return $"{Room.Name}: {Room.Description}\nExits: {exits}\nItems: {Names(Room.Items)}";
+        string exits = string.Join(", ", Room.Exits.Select(exit =>
+            exit.Value.Door is { } door ? $"{exit.Key} ({door.Name}: {(door.IsOpen ? "open" : "closed")})" : exit.Key.ToString()));
+        string fixtures = Room.Fixtures.Count == 0 ? "(none)" : string.Join(", ", Room.Fixtures.Select(fixture => fixture.Name));
+        return $"{Room.Name}: {Room.Description}\nExits: {exits}\nItems: {Names(Room.Items)}\nObjects: {fixtures}";
     }
 
     internal ActionPlan PlanGo(string target)
     {
         if (!Directions.TryParse(target, out Direction direction))
             return new("Choose NORTH, SOUTH, EAST or WEST.");
-        if (!Room.Exits.TryGetValue(direction, out Room? destination))
+        if (!Room.Exits.TryGetValue(direction, out Exit? exit))
             return new("There is no exit in that direction.");
+        if (exit.Door is { IsOpen: false } door)
+            return new($"{door.Name} is closed.");
         return ActionPlan.Ready(() =>
         {
-            Player.MoveTo(destination, direction);
+            Player.MoveTo(exit.Destination, direction);
             return Describe();
         }, safeInDark: direction == Player.ReturnDirection);
     }
@@ -72,6 +76,12 @@ public sealed class Game(Room entrance)
     {
         Item? item = Player.Inventory.FirstOrDefault(i => Matches(i.Name, target));
         return item is null ? new("You are not carrying that item.") : item.PlanUse(this);
+    }
+
+    internal ActionPlan PlanOpen(string target)
+    {
+        Fixture? fixture = Room.Fixtures.FirstOrDefault(f => Matches(f.Name, target));
+        return fixture is IOpenable openable ? openable.PlanOpen(this) : new("You cannot open that here.");
     }
 
     internal string ShowInventory() => $"Inventory: {Names(Player.Inventory)}";
