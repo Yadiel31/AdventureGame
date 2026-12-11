@@ -30,7 +30,10 @@ public sealed class Game(Room entrance)
         string exits = string.Join(", ", Room.Exits.Select(exit =>
             exit.Value.Door is { } door ? $"{exit.Key} ({door.Name}: {(door.IsOpen ? "open" : "closed")})" : exit.Key.ToString()));
         string fixtures = Room.Fixtures.Count == 0 ? "(none)" : string.Join(", ", Room.Fixtures.Select(fixture => fixture.Name));
-        return $"{Room.Name}: {Room.Description}\nExits: {exits}\nItems: {Names(Room.Items)}\nObjects: {fixtures}";
+        string creatures = string.Join(", ", Room.Creatures.Where(c => c.IsActive).Select(c => c.Name));
+        if (creatures.Length == 0)
+            creatures = "(none)";
+        return $"{Room.Name}: {Room.Description}\nExits: {exits}\nItems: {Names(Room.Items)}\nObjects: {fixtures}\nCreatures: {creatures}";
     }
 
     internal ActionPlan PlanGo(string target)
@@ -41,6 +44,8 @@ public sealed class Game(Room entrance)
             return new("There is no exit in that direction.");
         if (exit.Door is { IsOpen: false } door)
             return new($"{door.Name} is closed.");
+        if (Room.Creatures.OfType<Goblin>().Any(goblin => goblin.IsActive && goblin.GuardedExit == direction))
+            return ActionPlan.Ready(HandleGoblin);
         return ActionPlan.Ready(() =>
         {
             Player.MoveTo(exit.Destination, direction);
@@ -88,6 +93,17 @@ public sealed class Game(Room entrance)
     {
         Fixture? fixture = Room.Fixtures.FirstOrDefault(f => Matches(f.Name, target));
         return fixture is IInteractable interactable ? interactable.PlanInteraction() : new("You cannot interact with that here.");
+    }
+
+    private string HandleGoblin()
+    {
+        if (Player.IsWounded)
+        {
+            IsOver = true;
+            return "The Goblin strikes again. You lose.";
+        }
+        Player.Wound();
+        return "The Goblin blocks the exit. You are wounded.";
     }
 
     internal string ShowInventory() => $"Inventory: {Names(Player.Inventory)}";

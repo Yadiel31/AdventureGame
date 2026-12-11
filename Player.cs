@@ -5,6 +5,10 @@ public sealed class Player(Room startingRoom)
     public Room CurrentRoom { get; private set; } = startingRoom;
     public Direction? ReturnDirection { get; private set; }
 
+    public bool IsWounded { get; private set; }
+    internal void Wound() => IsWounded = true;
+    internal void Heal() => IsWounded = false;
+
     private readonly List<Item> inventory = new();
 
     public IReadOnlyList<Item> Inventory => inventory.AsReadOnly();

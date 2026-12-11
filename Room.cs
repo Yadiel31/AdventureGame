@@ -21,6 +21,10 @@ public class Room
     }
 
     public IReadOnlyDictionary<Direction, Exit> Exits => exits;
+    private readonly List<Creature> creatures = new();
+    public IReadOnlyList<Creature> Creatures => creatures.AsReadOnly();
+    public void Add(Creature creature) => creatures.Add(creature);
+
     private readonly List<Fixture> fixtures = new();
     public IReadOnlyList<Fixture> Fixtures => fixtures.AsReadOnly();
     public void Add(Fixture fixture) => fixtures.Add(fixture);
